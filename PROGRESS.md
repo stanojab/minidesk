@@ -1,13 +1,25 @@
 # Progress
 
-Current day: 3 (Java 3: interfaces, generics basics, Maven, project structure, unit tests, first JUnit test)
+Current day: 4 (Spring Boot intro: Initializr, @RestController, beans, dependency injection)
 
 ## Schedule
 5 days behind the original plan (Day 1 planned Dec 12, finished Dec 17; Day 2 finished Dec 18).
 Proposed new plan (still to confirm): no Dec 24–26 break, Day 18 buffer dropped, Days 19+20 (TicketTriage walkthrough) merged into one day.
 Day 2 Dec 18 → Day 17 Jan 2, Days 19+20 Jan 3, Day 21 Jan 4. Day 2 finished on this plan's date.
+Day 3 finished Dec 20 (planned Dec 19 on that plan) → **1 day behind** it (that plan already uses the Dec 24–26 break). Catch up before Day 15; Days 15–16 and 19–21 must not be cut.
 
 ## Log
+
+### Day 3 – 2026-12-18/20 (planned Dec 14)
+- **Built (in `java-basics`):** `Shape` interface + `Square`/`Circle` (first as classes with no constructor → area always `0.0`, then records), `List<Shape>` loop; generic records `Tagged<T>` and `Pair<A, B>`; `TicketRepository` interface + `InMemoryTicketRepository`.
+- **Built (new Maven project `java-maven`, package `com.minidesk`):** generated with IntelliJ, JUnit Jupiter 6.1.3 with `test` scope; ticket classes + repository moved in; `InMemoryTicketRepository` with an `ArrayList` field, `findAll` returning `List.copyOf`, `findByStatus` returning a list, `save` that replaces an existing id (`removeIf` + `add`); `InMemoryTicketRepositoryTest` with 5 green tests, incl. `assertThrows` + message check and a regression test for duplicate ids (red first, then green).
+- **Understood well:** missing interface method = compile error; records can implement interfaces; using generics (`Tagged<Shape>` + `.item().area()` after hint 1); reading the NullPointerException message to find the null field; `removeIf` fix from pseudocode (hint 3); `assertThrows` incl. the message, on their own; `orElseThrow()` in a test; red → green workflow.
+- **Weak:** statements (a `for` loop) placed outside `main`, directly in the class; field default values (`side` = 0.0, list = `null` → NPE); picked a pre-release version (`6.2.0-M1`); copied files without `package` lines; forgot `@Test` twice; test names describe the situation, not the expected result; `findByStatus` test checks only the size (shown `allMatch` / compare ids, not yet added); `Main.Shape` nested interface.
+- **Unanswered:** why a missing method is a *compile* error (who catches it, when); what to add to class `Square` so `new Square(5)` works (a constructor).
+- **Skipped:** the end-of-day "explain it to Marko" answer. They asked Claude to answer it; Claude's model answer is in LEARNING.md, clearly marked. `mvn test` via the Maven panel not confirmed (no surefire report in `target/`; tests only run with IntelliJ's green arrow).
+- **Quiz:** none.
+- **Rules changed (Dec 18, at their request):** mostly coding, at most one question per concept, interview questions only at the end of the day (CLAUDE.md rules 5, 7, 10 + tutor style). Claude's slip: the generics example `Box<T>` was also step 1 of the task. They spotted it, and the task was changed to `Tagged<T>`.
+- **Habit to watch:** with mid-lesson questions gone, the end-of-day explanation is the only speaking practice left, and it was skipped today. Day 2's was pasted. Explaining out loud is the #1 skill for Jan 5; don't skip it on Day 4.
 
 ### Day 2 – 2026-12-17/18 (planned Dec 13)
 - **Built (in `java-basics`):** `countByStatus` (loop, returns `int`) and `countByStatus2` (stream + `count()`, returns `long`); `printTitles` (void); stream filter for HIGH + not RESOLVED; `groupingBy` status into a `Map`; `findById` returning `Optional<Ticket>` via `filter` + `findFirst`; handling it with `isPresent`/`get` and with `map`/`orElse`; try/catch around creating a ticket with a blank title (`IllegalArgumentException`). Compact constructor not shown to Claude.
@@ -30,7 +42,13 @@ Day 2 Dec 18 → Day 17 Jan 2, Days 19+20 Jan 3, Day 21 Jan 4. Day 2 finished on
 - **Habit to watch:** asked for the answer on 4 check questions instead of attempting them. These are the interview questions.
 
 ## Weak topics to revisit
-- **Explaining in own words** (Optional, class vs object): say it, don't paste it
+- **Explaining in own words** (Optional, class vs object, interface + repository): say it, don't paste it or have Claude answer it. Day 3's was skipped.
+- Code that runs goes **inside a method**; a class body holds only fields, methods, nested types
+- Field default values (`0`, `0.0`, `null`) → initialise fields, or NPE; constructors (`new Square(5)`)
+- Record vs class: when to use which
+- Interface vs implementation, and why the variable type is the interface (Spring DI tomorrow builds on it)
+- Maven: GAV, `test` scope, no `-M`/`-RC` versions, `package` line must match the folder, run `mvn test` not only the green arrow
+- JUnit: `@Test` on every test, names that say the expected result, assert the content (`allMatch`, ids), not just the size
 - `throw` vs `try` vs `catch` (who raises, what's watched, who handles)
 - Optional: how `findById` uses it; `.get()` on empty → `NoSuchElementException`; `orElseThrow(() -> ...)` and why it's a lambda
 - `findFirst()` takes no argument; the choosing happens in `filter`

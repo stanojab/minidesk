@@ -139,3 +139,159 @@ Careful: `Optional` does **not** force handling at compile time. You can still c
 
 ### throw / try / catch in one sentence
 "`throw` raises the alarm, `try` marks the area being watched, and `catch` is the one who responds and handles it."
+
+## Day 3 – Java 3: interfaces, generics, Maven, unit tests
+
+### Interface
+An **interface** is a list of methods a class promises to have: names, inputs and return types, but (usually) no code inside. It says *what* can be done, not *how*.
+A class **implements** the interface (`class X implements Y`) and must then write real code for every method, otherwise it's a compile error.
+Analogy: a wall socket. Every appliance just needs "a plug that fits"; it doesn't care which power plant is behind the wall. You can swap the power plant without changing the appliances.
+```java
+interface Notifier {
+    void send(String message);          // promise only, no body
+}
+
+class EmailNotifier implements Notifier {
+    public void send(String message) {  // the real code
+        System.out.println("Email: " + message);
+    }
+}
+
+Notifier n = new EmailNotifier();       // variable type = the interface
+n.send("Hi");
+```
+Why it matters: code that uses `Notifier` doesn't care which class is behind it, so you can swap `EmailNotifier` for `SmsNotifier` (or a fake one in a test) without touching the code that calls `send`. Spring is built around this idea.
+
+### Record vs class
+A **record** is a shortcut class for **data that doesn't change**. From `record Book(String title, int pages) {}` Java writes the constructor, the getters (`title()`), `equals` and `toString` for you, and the fields are **final** (can't be changed after creation).
+A **class** means you write all of that yourself, and in return you can have fields that **change** over time.
+```java
+class Book {
+    private String title;
+    private int pages;
+
+    Book(String title, int pages) {   // constructor: runs on `new Book(...)`
+        this.title = title;           // this.title = the field, title = the input
+        this.pages = pages;
+    }
+
+    String title() { return title; }
+    void addPages(int extra) { pages += extra; }   // possible only in a class
+}
+```
+**Constructor:** a special method with the class's name and no return type. It runs once, when you write `new`, and fills in the fields.
+**Default values:** a field you never set is `0` / `0.0` / `false` / `null`.
+Rule of thumb: use a record when the thing is just a fixed bundle of values (a ticket from the API, a DTO). Use a class when something must change over time or does work (Spring services, controllers, and JPA entities later, which can't be records).
+
+### Generics
+**Generics** let you write a class, interface or method once and choose the type later. The `<T>` is a **type parameter**: a placeholder for "some type", filled in when you use it.
+You've already used them: `List<Ticket>`, `Optional<Ticket>`, `Map<TicketStatus, List<Ticket>>`.
+Analogy: a storage box with a blank label slot. The box is always the same; you write "shoes" or "books" on the label, and from then on only that kind of item goes in.
+```java
+record Box<T>(T item) {}                // T = "some type, decided later"
+
+Box<String> a = new Box<>("hello");     // T is String here
+Box<Integer> b = new Box<>(42);         // T is Integer here
+String s = a.item();                    // no cast needed, compiler knows it's a String
+Box<String> c = new Box<>(42);          // COMPILE ERROR: 42 is not a String
+```
+Why it matters: the compiler checks the types for you (a `List<Ticket>` can't accidentally hold a String), and you don't need casts.
+- `<>` on the right side (the **diamond**) means "same type as on the left, Java works it out".
+- Generics need **object types**, not primitives: `List<Integer>`, never `List<int>`. `Integer` is the **wrapper** class for `int` (it can also be `null`, unlike `int`).
+- Common letters: `T` (type), `E` (element), `K`/`V` (key/value), `ID` (an id type, as in Spring's `JpaRepository<Ticket, Long>`).
+
+### Repository (interface + in-memory implementation)
+A **repository** is the one place in the app responsible for storing and finding objects (tickets). The rest of the code asks it ("give me ticket 3", "save this ticket") and doesn't care *where* the data lives.
+Analogy: a library's front desk. You ask the librarian for a book; whether it's on a shelf, in the basement or in another building is the librarian's problem.
+- The **interface** (`TicketRepository`) lists what you can ask for: find all, find by id, save…
+- An **implementation** decides where the data actually lives. **In-memory** = in a normal Java `List` in RAM: fast and simple, but everything is gone when the program stops.
+- Later (Day 6) a database-backed implementation replaces it, and code that only knows the interface doesn't change.
+- A **fake** implementation is also useful in tests: a stand-in that behaves predictably.
+```java
+interface Clock { int currentHour(); }
+
+class SystemClock implements Clock {          // real: asks the computer
+    public int currentHour() { return java.time.LocalTime.now().getHour(); }
+}
+class FixedClock implements Clock {           // fake: always the same, great for tests
+    public int currentHour() { return 9; }
+}
+
+static String greeting(Clock clock) {         // only knows the interface
+    return clock.currentHour() < 12 ? "Good morning" : "Good afternoon";
+}
+```
+**Field:** a variable that belongs to an object and lives as long as the object (e.g. the list inside an in-memory repository). `private` = only code inside this class can touch it.
+
+### Maven
+**Library / dependency:** code someone else wrote that your project uses (e.g. JUnit for tests, Spring for web apps).
+**Maven** is a **build tool**: it reads one file, `pom.xml`, then (1) downloads the dependencies listed there, (2) compiles your code, (3) runs the tests, (4) packages everything into a `.jar` file.
+Analogy: `pom.xml` is a recipe card with a shopping list. Maven is the kitchen assistant: it buys the ingredients (from **Maven Central**, the big online store of Java libraries), keeps them in your pantry (`~/.m2`, the **local repository**, so each one is downloaded only once) and cooks in a kitchen where everything is always in the same place.
+- **pom.xml** = Project Object Model, the description of your project.
+- **Coordinates (GAV):** every project and library is identified by `groupId` (who made it, usually a reversed domain: `org.junit.jupiter`), `artifactId` (its name: `junit-jupiter`) and `version`. Like an address: country, street, house number.
+- **`<scope>test</scope>`:** this dependency is only available to test code and is not shipped with the app.
+- **SNAPSHOT** version (`1.0-SNAPSHOT`) = "still in development, not a final release".
+- **Lifecycle commands:** `mvn compile` → `mvn test` → `mvn package`. Each one also runs the ones before it.
+
+### Standard project structure (Maven)
+```
+my-project/
+├── pom.xml
+├── src/main/java/       ← app code
+├── src/main/resources/  ← config files (later: application.properties)
+├── src/test/java/       ← test code, same packages as the code it tests
+└── target/              ← Maven's output (compiled classes, jar). Generated, never commit it.
+```
+**Package:** a named folder for Java classes, declared on the first line: `package com.minidesk;`. The file must sit in the matching folder (`src/main/java/com/minidesk/`). It groups related classes and avoids name clashes, like a postal address for classes. Spring Boot needs your classes in a package.
+
+### Unit test and JUnit
+A **unit test** is a small piece of code that runs one piece ("unit") of your code and **checks** the result automatically. Instead of reading printouts in `main` by eye, the test says ✅ or ❌ by itself, and you can rerun all of them in seconds after every change.
+Analogy: the checklist a car inspector goes through. Same checks every time, a clear pass/fail, and if a repair broke the brakes, the checklist notices.
+**JUnit** is the standard Java library for writing and running tests.
+- A test is a method marked `@Test` (an **annotation**: a label that tools read, starting with `@`) in a class under `src/test/java`, in the **same package** as the code it tests.
+- Structure every test as **Arrange → Act → Assert**: set things up, do the one thing you're testing, check the result.
+- **Assertions:** `assertEquals(expected, actual)`, `assertTrue(...)`, `assertFalse(...)`, `assertThrows(SomeException.class, () -> ...)`. If one fails, the test turns red and tells you what it expected vs what it got.
+```java
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;   // static import: use the method without "Assertions."
+
+class PriceCalculatorTest {
+    @Test
+    void tenPercentOffAHundredIsNinety() {
+        PriceCalculator calc = new PriceCalculator();        // Arrange
+        double result = calc.withDiscount(100.0, 10);         // Act
+        assertEquals(90.0, result);                           // Assert
+    }
+}
+```
+- Each test must work **on its own**: create fresh objects inside it, don't rely on another test having run first.
+- **Red → green:** write a test that shows a bug (it fails, red), fix the code, rerun (green). Now that bug can never sneak back unnoticed. This kind of test is a **regression test**.
+- Test names describe the behaviour: `findByIdReturnsEmptyForUnknownId`, not `test1`.
+
+### Key terms
+- **Interface**: a list of methods a class promises to have; says *what*, not *how*.
+- **implements / `@Override`**: a class signs the promise / a label that makes the compiler check the method really comes from the interface.
+- **Constructor**: special method that runs at `new` and fills the fields.
+- **Field**: a variable that belongs to an object; unset fields get default values (`0`, `0.0`, `false`, `null`).
+- **Encapsulation**: keeping an object's insides (`private` fields) safe from outside code, e.g. returning `List.copyOf(...)` instead of the real list.
+- **Generics / type parameter `<T>`**: write once, choose the type later; the compiler checks it.
+- **Wrapper class**: object version of a primitive (`Integer` for `int`), needed inside `< >`.
+- **Repository**: the one place that stores and finds objects.
+- **In-memory**: kept in a Java list in RAM; gone when the program stops.
+- **Maven / pom.xml**: build tool / the file describing the project and its dependencies.
+- **Dependency, Maven Central, `~/.m2`**: a library you use / the online store / the local cache.
+- **GAV coordinates**: `groupId`, `artifactId`, `version`, the address of a library.
+- **Pre-release version**: `-M1` (milestone), `-RC1` (release candidate). Use versions with no suffix.
+- **Package**: named folder for classes, declared with `package com.minidesk;`.
+- **Unit test / `@Test` / assertion**: automatic check of one piece of code / marks a test method / the check itself.
+- **Regression test**: a test written for a bug, so the bug can't come back unnoticed.
+
+### Likely interview questions
+- **Why program against an interface?** The code that uses `TicketRepository` doesn't know or care which implementation is behind it, so I can swap the in-memory one for a database one (or a fake in tests) without changing that code. Spring's dependency injection is built on this.
+- **Record or class?** Record for a fixed bundle of data (auto constructor, getters, `equals`, `toString`, fields can't change). Class when state must change or the object does work, e.g. a repository holding a list, or a Spring service.
+- **What does Maven do?** Reads `pom.xml`, downloads the libraries, compiles, runs the tests and packages a jar, always with the same folder layout (`src/main/java`, `src/test/java`, `target`).
+- **What makes a good unit test?** It tests one behaviour, follows Arrange-Act-Assert, creates its own data, has a name that says what should happen, and checks the *content* of the result, not only its size.
+- **What should `save` do with an id that already exists?** Replace the old object, not add a duplicate. I found that with a failing test, then fixed it (`removeIf` + `add`).
+
+### Say it to Marko: interface + repository + tests (model answer written by Claude, practise saying it in your own words)
+"An interface is a list of methods a class promises to have. It says what can be done, not how. In MiniDesk, `TicketRepository` defines `findAll`, `findById`, `findByStatus` and `save`, and `InMemoryTicketRepository` implements them with an `ArrayList`. The rest of the code only uses the interface, so later I can swap in a database version without changing it. I proved it works with JUnit tests, and one of them caught a real bug: saving a ticket with an existing id created a duplicate, so I made the test fail first and then fixed `save` to replace the old ticket."

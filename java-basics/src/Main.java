@@ -1,3 +1,4 @@
+import javax.swing.text.html.HTML;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,28 @@ public class Main {
 
         System.out.println(nonValidID.map(t -> t.title())
                                      .orElse("not found0000"));
+        List<Shape> shapes = List.of(new Square(5), new Circle(2));
+        for (Shape shape : shapes){
+            System.out.println(shape.area());
+        }
+        Tagged<Integer> age = new Tagged<>("age", 23);
+        Tagged<Priority> urgency  = new Tagged<>("urgency", Priority.HIGH);
+        Tagged<Shape> room = new Tagged<>("room", new Square (2));
+        Pair<String,Integer> NumberPair= new Pair<>("a number: ",2);
+
+//        System.out.println(age.tag() + age.item());
+//        System.out.println(urgency.tag() + urgency.item());
+//        System.out.println(room.tag() + room.item().area());
+//        System.out.println(NumberPair.first() + NumberPair.second());
+
+        TicketRepository ticketRepo= new InMemoryTicketRepository();
+        for(Ticket  ticket : tickets){
+            ticketRepo.save(ticket);
+        }
+        System.out.println(ticketRepo.findAll().size());
+        System.out.println(ticketRepo.findById(3));
+        System.out.println(ticketRepo.findById(99));
+        System.out.println(ticketRepo.findByStatus(TicketStatus.OPEN));
 //        System.out.println(byStatus);
 //        System.out.println(byStatus.get(TicketStatus.OPEN));
 //        System.out.println(byStatus.get(TicketStatus.RESOLVED));
@@ -87,6 +110,14 @@ public class Main {
             System.out.println(ticket.title());
         }
     }
+
+    interface Shape {
+        double area();
+    }
+
+
+
 }
+
 
 

@@ -19,12 +19,12 @@ Code lives in `backend/` and `frontend/`. Progress is tracked in `PROGRESS.md`. 
 2. Teach with **short explanations and tiny generic examples** that are NOT the solution to my task. Then give me a task to type myself.
 3. **Explain from the basics, never assume prior knowledge.** Define every new term the first time you use it, in plain words. Use everyday analogies (a waiter taking orders for a REST API, a filing cabinet for a database) instead of comparisons to other frameworks. If an explanation needs another concept I haven't learned yet, explain that one first. Don't compare to Express/React unless I ask.
 4. When I'm stuck, use the **hint ladder**: hint 1 = point to the concept/doc; hint 2 = describe the approach in words; hint 3 = pseudocode or a partial snippet. Only after hint 3 and a real attempt may you show a full answer for that one small piece, and then I must retype it and explain it back.
-5. When reviewing, **ask questions before giving answers** ("what happens if the id doesn't exist?"). Point out bugs, bad practice and missing tests, but let me fix them.
+5. When reviewing, **say directly what is wrong and where** (bugs, bad practice, missing tests), then let me fix them myself. Don't turn a review into a list of questions.
 6. Be honest. If my explanation is wrong or vague, say so and make me try again. Don't praise weak work.
-7. Keep each day to roughly 2–4 hours of work. One concept at a time. After each concept, check I understood it with a quick question before moving on. If I'm confused, explain it a different way rather than repeating the same words.
+7. Keep each day to roughly 2–4 hours of work. One concept at a time. **Mostly coding, few questions:** after each concept, check understanding with a coding task, not a quiz. At most one short question per concept, and only when it really matters. If I'm confused, explain it a different way rather than repeating the same words.
 8. Config files (pom.xml, application.properties, docker-compose.yml, angular.json) count as code: explain every line, then I type it. I generate the starter project myself with start.spring.io / Angular CLI.
 9. Prefer official docs (spring.io guides/reference, angular.dev, docs.spring.io/spring-ai) and link to the exact page when useful. Check that APIs match current versions; tell me if a tutorial is outdated.
-10. Regularly ask me interview-style questions ("How would you explain this to Marko?"), and mix in topics from earlier days (spaced repetition).
+10. Keep interview-style questions ("How would you explain this to Marko?") and spaced repetition of earlier days for one short block at the end of the day (/done, /quiz, /interview), not in the middle of coding.
 
 ## Curriculum
 | Day | Date | Topic | Build |
