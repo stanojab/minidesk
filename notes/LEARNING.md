@@ -295,3 +295,161 @@ class PriceCalculatorTest {
 
 ### Say it to Marko: interface + repository + tests (model answer written by Claude, practise saying it in your own words)
 "An interface is a list of methods a class promises to have. It says what can be done, not how. In MiniDesk, `TicketRepository` defines `findAll`, `findById`, `findByStatus` and `save`, and `InMemoryTicketRepository` implements them with an `ArrayList`. The rest of the code only uses the interface, so later I can swap in a database version without changing it. I proved it works with JUnit tests, and one of them caught a real bug: saving a ticket with an existing id created a duplicate, so I made the test fail first and then fixed `save` to replace the old ticket."
+
+## Day 4 – Spring Boot intro: Initializr, @RestController, beans, dependency injection
+
+### Why the variable type is the interface (recap from Day 3)
+`TicketRepository repo = new InMemoryTicketRepository();`
+All code that uses `repo` can only call the interface's methods. When MiniDesk moves to PostgreSQL, you change **one line** (`new` something else) and nothing else breaks.
+Analogy: a wall socket. The lamp fits the socket's shape (the interface) and doesn't care whether the power comes from solar or coal (the implementation).
+
+### Framework, Spring, Spring Boot
+- **Library:** code you call when you need it (a toolbox: you pick up the hammer).
+- **Framework:** code that runs the program and calls *your* code at the right moment (a restaurant kitchen: you cook the dishes, but the kitchen decides when an order comes in). This is called **inversion of control**.
+- **Spring:** the most common Java framework for backend apps.
+- **Spring Boot:** Spring with sensible defaults already set up, so you skip the setup work (a furnished apartment instead of an empty one).
+- **Web server:** a program that waits for HTTP requests and sends back responses. Spring Boot puts one (**Tomcat**) *inside* your app (**embedded**), so you start everything just by running `main`.
+- **Port:** a number that says which program on a computer gets a request (like an apartment number in a building). Spring Boot's default is **8080** → `http://localhost:8080`. **localhost** = "this computer".
+- **Starter:** one dependency that brings a whole set of libraries for one job (a meal kit instead of buying each ingredient). E.g. the Spring Web starter brings Spring MVC, JSON support and Tomcat.
+- **Parent POM (`spring-boot-starter-parent`):** a pom your pom inherits from. It fixes compatible versions of all Spring libraries, so your dependencies need no `<version>`.
+- **Spring Initializr (start.spring.io):** a website that generates the starter project (pom.xml, folders, main class) as a zip.
+- **Whitelabel Error Page (404):** Spring Boot's default error page. Seeing it means the server *is* running; there's just nothing at that URL yet. ("Can't connect" would mean the server isn't running.)
+
+Example coordinates for a different app (a recipe site): Group `com.cookbook`, Artifact `recipes` → base package `com.cookbook.recipes`.
+
+### The Spring Boot pom.xml, line by line
+```xml
+<parent>                                              <!-- inherit settings from Spring Boot's own pom -->
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-parent</artifactId>
+  <version>4.2.1</version>                            <!-- THE Spring Boot version; all Spring libs follow it -->
+  <relativePath/>                                     <!-- don't look in a parent folder, download it -->
+</parent>
+<groupId>com.minidesk</groupId>                       <!-- my project's own GAV -->
+<artifactId>backend</artifactId>
+<version>0.0.1-SNAPSHOT</version>
+<properties><java.version>21</java.version></properties>   <!-- parent uses it to compile for Java 21 -->
+<dependency> spring-boot-starter-webmvc </dependency>       <!-- web starter: Spring MVC + JSON (Jackson) + Tomcat; no <version>, the parent picks it -->
+<dependency> spring-boot-starter-webmvc-test, scope test </dependency>  <!-- JUnit, Mockito, AssertJ, MockMvc; tests only -->
+<plugin> spring-boot-maven-plugin </plugin>                 <!-- `mvn package` builds a runnable "fat jar"; adds `mvn spring-boot:run` -->
+```
+- `<?xml ...?>` and `xmlns=...`: standard XML header + the schema, so tools can check and autocomplete the file. Never changes.
+- `<modelVersion>4.0.0</modelVersion>`: the pom format version. Always 4.0.0.
+- Empty `<name/> <description/> <url/> <licenses> <developers> <scm>`: placeholders for publishing a library. Not needed for an app.
+- **Version note:** Spring Boot 4 renamed the web starter. Older tutorials (Boot 2/3) say `spring-boot-starter-web`; in Boot 4 it's `spring-boot-starter-webmvc`.
+- **Fat jar:** one `.jar` file with your code + all libraries + Tomcat. Run it anywhere with `java -jar backend.jar` (Docker on Day 17 uses this).
+- **Maven Wrapper (`mvnw`, `mvnw.cmd`):** a small script that downloads the right Maven version by itself, so anyone can build the project without installing Maven. On Windows: `.\mvnw.cmd test`.
+
+### @RestController: answering HTTP requests
+- **Endpoint:** one HTTP method + one URL the backend answers, e.g. `GET /weather/today`.
+- **Controller:** a class whose methods answer HTTP requests. Analogy: the waiter. Takes the order (request), brings back the dish (response), doesn't cook.
+- **`@RestController`:** label on the class: "Spring, this class answers web requests, and whatever its methods return is the response body."
+- **`@RequestMapping("/weather")`** on the class: the shared start of the URL for all its methods.
+- **`@GetMapping("/today")`** on a method: run this method for `GET /weather/today`.
+```java
+@RestController
+@RequestMapping("/weather")
+public class WeatherController {
+
+    @GetMapping("/today")
+    public String today() {
+        return "Sunny, 21 degrees";
+    }
+}
+```
+- You never call `today()` or write `new WeatherController()`. Spring creates the object and calls the method when a request arrives (the framework calls your code).
+- Return a `String` → sent as it is, as text (a browser asks for HTML, so the header says `text/html`). Return a record/object or a list → **Jackson** turns it into JSON; the record's field names become the JSON keys. Turning an object into JSON is called **serialization**.
+- **Component scan:** at startup Spring looks for labelled classes in the package of the `@SpringBootApplication` class **and the packages below it**. A controller outside `com.minidesk.backend` is never found → 404.
+- Java code changes need an app **restart** to take effect.
+- **`Content-Type`** (response header): tells the client what the body is, e.g. `application/json` or `text/html`.
+
+### Beans and dependency injection (DI)
+- **Dependency** (of a class): another object it needs to do its job. A controller needs a repository. (Not the same as a Maven dependency, which is a library.)
+- **Dependency injection:** a class doesn't create what it needs with `new`; it asks for it in its constructor and someone else hands it over. Analogy: a chef doesn't build the oven. The restaurant installs one, and the chef just uses it.
+- **Bean:** an object that Spring creates and manages.
+- **Application context (Spring container):** the place where Spring keeps all beans. Analogy: the restaurant's equipment room.
+- **How a class becomes a bean:** put a label on it. `@Component` = general; `@Repository` = stores/finds data; `@Service` = business logic; `@RestController` = answers web requests. All are found by the component scan.
+```java
+public interface MessageSender { void send(String text); }
+
+@Component
+public class EmailSender implements MessageSender {
+    @Override
+    public void send(String text) { System.out.println("Email: " + text); }
+}
+
+@Component
+public class OrderService {
+    private final MessageSender sender;          // the interface, not EmailSender
+
+    public OrderService(MessageSender sender) {  // Spring passes in the EmailSender bean
+        this.sender = sender;
+    }
+}
+```
+- **What Spring does at startup:** finds the labelled classes → sees `OrderService` needs a `MessageSender` → creates `EmailSender` first → passes it to the `OrderService` constructor. With only one constructor, no `@Autowired` is needed.
+- **`final` field:** must be set in the constructor and can't be replaced afterwards.
+- **Singleton (default):** Spring makes **one** object per bean and gives the same one to everybody who asks. So two classes that ask for the repository see the same tickets.
+- **No matching bean** → the app doesn't start: `required a bean of type '...' that could not be found`. Usual cause: a forgotten label, or a class outside the scanned packages.
+- **Why DI is useful:** swap an implementation without touching the classes that use it, and pass in a fake one in tests.
+
+**Two classes implement the same interface: whose method runs?**
+- **Java:** the method of the object that is really inside the variable, not of the variable's type. This is **polymorphism**: same call, different behaviour depending on the object.
+- **Spring:** decides which object goes in. One bean of that type → that one. Two beans → the app doesn't start: `required a single bean, but 2 were found`. Spring doesn't guess.
+- **How to choose:** label only one class as a bean, or put `@Primary` on the default one, or `@Qualifier("beanName")` at the constructor parameter to ask for a specific one.
+- **Why inject the repository into a controller?** To *use* it (call its methods), not to return it. The waiter needs the kitchen, but brings out the food.
+
+### How the Day 4 pieces connect (the toy box story)
+- `Ticket` = a toy. `InMemoryTicketRepository` = the toy box. `TicketRepository` = the sign on the box saying what you can do with it (`findAll`, `save`, ...).
+- `DemoTickets` = the kid who puts 3 toys in. `TicketController` = the kid at the door who shows the toys to visitors. Spring = the parent who gives both kids **the same box**.
+
+**At startup (once):** Spring finds the labelled classes → creates one `InMemoryTicketRepository` → passes it to the `DemoTickets` constructor, which saves 3 tickets → passes the same object to the `TicketController` constructor, which keeps it in its field.
+**On every request:** browser sends `GET /api/tickets` → Tomcat receives it → Spring MVC finds the method with that URL → `tickets()` calls `findAll()` on the repository → Jackson turns the list into JSON → the browser gets `200` + JSON.
+- The tickets live in memory: a restart empties the box, and `DemoTickets` fills it again. PostgreSQL (Day 6) keeps them for real.
+
+**How do both classes get the same repository?** Spring does it. At startup it does roughly this for you:
+```java
+TicketRepository box = new InMemoryTicketRepository();  // only ONE new
+new DemoTickets(box);                                   // gets box
+new TicketController(box);                              // gets the same box
+```
+Spring creates each bean once, keeps it, and hands out that same object whenever a constructor asks for it (singleton).
+
+### Say it to Marko: dependency injection (model answer written by Claude, practise saying it in your own words)
+"Dependency injection means a class doesn't create the objects it needs. It asks for them in its constructor, and Spring passes them in. In MiniDesk, my `TicketController` needs a `TicketRepository`, so it asks for one in the constructor. Spring gives it the `InMemoryTicketRepository`. The controller only knows the interface, so later I can switch to PostgreSQL without changing the controller."
+
+**Why no `@Component` on the interface?** Spring can't build an object from an interface (no code inside). Label the class that does the work; ask for the interface in the constructor.
+
+**Two objects of the SAME class** (e.g. two email senders): `@Component` gives only one object per class. For two, remove it and create them yourself in a `@Configuration` class (a class that holds bean recipes). Each `@Bean` method makes one bean, and the method name is the bean's name.
+```java
+@Configuration
+public class SenderConfig {
+    @Bean
+    public MessageSender customerSender() { return new EmailSender(); }
+
+    @Bean
+    public MessageSender staffSender() { return new EmailSender(); }
+}
+
+public OrderService(@Qualifier("staffSender") MessageSender sender) { ... }  // pick one by name
+```
+Each object has its own data. Classes that should share data must ask for the same bean name.
+
+### Key terms
+- **Framework**: runs the program and calls your code; a library is code you call.
+- **Spring Boot**: Spring with sensible defaults and a web server (Tomcat) built in.
+- **Starter**: one dependency that brings all libraries for one job.
+- **Endpoint**: one HTTP method + one URL the backend answers.
+- **Controller / `@RestController`**: a class whose methods answer HTTP requests; what they return is the response body.
+- **Jackson / serialization**: the library that turns Java objects into JSON / the act of doing it.
+- **Bean**: an object Spring creates and manages.
+- **Application context**: where Spring keeps the beans.
+- **Dependency injection**: a class asks for what it needs in its constructor, and Spring passes it in.
+- **Singleton**: one shared object per bean (the default).
+- **Component scan**: at startup Spring looks for labelled classes in the main class's package and below.
+- **Polymorphism**: same method call, and the object behind the interface decides which code runs.
+
+### Likely interview questions
+- **What happens when the browser calls `GET /api/tickets`?** Tomcat receives the request, Spring MVC finds the controller method for that URL, the method asks the repository for all tickets, Jackson turns the list into JSON, and the browser gets it with status 200.
+- **Why constructor injection instead of `new`?** With `new`, the class is tied to one implementation and gets its own separate object. With injection it knows only the interface, shares Spring's object, and I can pass in a fake one in tests.
+- **What does Spring Boot add to Spring?** Ready defaults: starters with matching versions, automatic configuration and an embedded server, so the app starts from `main`.

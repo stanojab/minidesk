@@ -1,14 +1,25 @@
 # Progress
 
-Current day: 4 (Spring Boot intro: Initializr, @RestController, beans, dependency injection)
+Current day: 5 (REST CRUD, service layer, DTOs, status codes, ResponseEntity)
 
 ## Schedule
 5 days behind the original plan (Day 1 planned Dec 12, finished Dec 17; Day 2 finished Dec 18).
 Proposed new plan (still to confirm): no Dec 24–26 break, Day 18 buffer dropped, Days 19+20 (TicketTriage walkthrough) merged into one day.
 Day 2 Dec 18 → Day 17 Jan 2, Days 19+20 Jan 3, Day 21 Jan 4. Day 2 finished on this plan's date.
 Day 3 finished Dec 20 (planned Dec 19 on that plan) → **1 day behind** it (that plan already uses the Dec 24–26 break). Catch up before Day 15; Days 15–16 and 19–21 must not be cut.
+Day 4 finished Dec 21 (planned Dec 20 on that plan) → still **1 day behind**.
 
 ## Log
+
+### Day 4 – 2026-12-21 (planned Dec 15)
+- **Built (new Spring Boot 4.2.1 project `backend`, package `com.minidesk.backend`):** generated with Initializr (Spring Web), pom cleaned up; `HelloController` with `GET /api/hello` (text) and `GET /api/hello/info` (`AppInfo` record as JSON); package `ticket` with the Day 3 classes; `InMemoryTicketRepository` as a bean; `TicketController` with constructor injection, `GET /api/tickets`; temporary `DemoTickets` bean that saves 3 tickets at startup. Claude checked `/api/tickets`: 200 + JSON with 3 tickets.
+- **Understood well:** controller mappings (both hello endpoints right the first time); reading `Content-Type` in DevTools; wrote the constructor injection and `DemoTickets` without help; ran the generated test with `mvnw`. Asked strong questions: which `findAll` runs with two implementations, why the interface has no `@Component`, how to have two repository objects.
+- **Weak:** returned the repository itself instead of `findAll()` (needed hints 1 and 2); mixed up "interface" and "implementation"; what an interface variable gains you (said "idk" at the start); which object Spring puts in the field and why both classes share it (explained several ways); explaining dependency injection.
+- **Not shown:** the startup error with the unlabelled repository (step 4 of the chunk 3 task).
+- **End-of-day explanation:** not attempted, they asked Claude to answer it. Claude's model answer is in LEARNING.md, clearly marked.
+- **Small leftovers:** `Ticket` is not `public`; `@Component` could be `@Repository` on the repository; Day 3's repository tests not copied into `backend`; `application.properties` not explained yet.
+- **Quiz:** none.
+- **Habit to watch:** third day in a row without explaining the main concept themselves. Start Day 5 with one spoken sentence about DI, and keep it small.
 
 ### Day 3 – 2026-12-18/20 (planned Dec 14)
 - **Built (in `java-basics`):** `Shape` interface + `Square`/`Circle` (first as classes with no constructor → area always `0.0`, then records), `List<Shape>` loop; generic records `Tagged<T>` and `Pair<A, B>`; `TicketRepository` interface + `InMemoryTicketRepository`.
@@ -42,11 +53,14 @@ Day 3 finished Dec 20 (planned Dec 19 on that plan) → **1 day behind** it (tha
 - **Habit to watch:** asked for the answer on 4 check questions instead of attempting them. These are the interview questions.
 
 ## Weak topics to revisit
-- **Explaining in own words** (Optional, class vs object, interface + repository): say it, don't paste it or have Claude answer it. Day 3's was skipped.
+- **Explaining in own words** (Optional, class vs object, interface + repository, dependency injection): say it, don't paste it or have Claude answer it. Skipped on Days 3 and 4.
+- **Dependency injection:** what it is, where MiniDesk uses it, why not `new` (separate empty list, tied to one class), one shared object per bean
+- Return the data, not the object that looks after it (`findAll()`, not the repository)
+- Request flow through the backend: Tomcat → controller → repository → Jackson → JSON
 - Code that runs goes **inside a method**; a class body holds only fields, methods, nested types
 - Field default values (`0`, `0.0`, `null`) → initialise fields, or NPE; constructors (`new Square(5)`)
 - Record vs class: when to use which
-- Interface vs implementation, and why the variable type is the interface (Spring DI tomorrow builds on it)
+- Interface vs implementation, and why the variable type is the interface (still mixed up on Day 4)
 - Maven: GAV, `test` scope, no `-M`/`-RC` versions, `package` line must match the folder, run `mvn test` not only the green arrow
 - JUnit: `@Test` on every test, names that say the expected result, assert the content (`allMatch`, ids), not just the size
 - `throw` vs `try` vs `catch` (who raises, what's watched, who handles)
