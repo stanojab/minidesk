@@ -3,11 +3,28 @@
 Current day: 5 (REST CRUD, service layer, DTOs, status codes, ResponseEntity)
 
 ## Schedule
-5 days behind the original plan (Day 1 planned Dec 12, finished Dec 17; Day 2 finished Dec 18).
-Proposed new plan (still to confirm): no Dec 24–26 break, Day 18 buffer dropped, Days 19+20 (TicketTriage walkthrough) merged into one day.
-Day 2 Dec 18 → Day 17 Jan 2, Days 19+20 Jan 3, Day 21 Jan 4. Day 2 finished on this plan's date.
-Day 3 finished Dec 20 (planned Dec 19 on that plan) → **1 day behind** it (that plan already uses the Dec 24–26 break). Catch up before Day 15; Days 15–16 and 19–21 must not be cut.
-Day 4 finished Dec 21 (planned Dec 20 on that plan) → still **1 day behind**.
+**Confirmed plan (Dec 23). It replaces the dates in the CLAUDE.md curriculum.** Stanoja works Dec 25 – Jan 4, about 4–5 hours a day (Dec 28 and Jan 2: 5–6), on a laptop. Days 1–4 finished Dec 17–21.
+
+| Date | Course day | Goal by the evening |
+|---|---|---|
+| Dec 25 | 5 | CRUD for tickets, service layer, DTOs, status codes |
+| Dec 26 | 6 | SQL basics, Docker, tickets stored in PostgreSQL |
+| Dec 27 | 7 + 8 | Flyway, notes per ticket, validation, clean 400/404 errors |
+| Dec 28 | 9 + 10 + CI | Main tests (Mockito, MockMvc), GitHub Actions CI (~45 min), `/api/stats`, N+1 demo (~30 min). **Backend done** |
+| Dec 29 | 11 | TypeScript and Angular basics, static ticket list |
+| Dec 30 | 12 + 13 | Real tickets from the API, routing, detail page with notes |
+| Dec 31 | 14 | Forms: create ticket, add note, resolve. **Frontend done** |
+| Jan 1 | 15 | AI triage with Spring AI |
+| Jan 2 | 16 + 17 | RAG demo, then Docker for the whole app (1–2 h), cloud explained (~20 min) |
+| Jan 3 | 19 + 20 | TicketTriage walkthrough, one small feature |
+| Jan 4 | 21 | Mock interview, 3-minute demo |
+
+- **Testcontainers:** explain only, don't build (Dec 28).
+- **Day 18 (review/buffer) dropped.** Instead: 5 quick questions on older topics in the end-of-day block, about 10 minutes.
+- **From Dec 27:** 15 minutes a day reading the TicketTriage part that matches the day's topic.
+- **If behind on Dec 28:** finish the tests first, move CI to Jan 2, skip the stats, start Angular anyway.
+- **If behind on Dec 31:** drop styling and extra forms, start AI anyway.
+- **Never cut:** Days 15, 16, 19–21. If Jan 4 isn't possible, do the mock interview on the evening of Jan 3 and skip the small feature.
 
 ## Log
 
